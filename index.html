@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="viewport-fit=cover, width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="theme-color" content="#0b0a10" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%230b0a10'/%3E%3Cpath%20d='M34%206C38%2020%2050%2024%2050%2039c0%2012-8%2019-18%2019S14%2051%2014%2040c0-8%205-14%2011-21%200%208%203%2011%205%2012-1-10%200-17%204-25z'%20fill='%23ff7733'/%3E%3Cpath%20d='M33%2032c2%208%208%2010%208%2016%200%205-4%208-9%208s-9-3-9-8c0-5%205-9%2010-16z'%20fill='%23ffd27a'/%3E%3C/svg%3E" />
+    <title>烬城突围 · Ember Citadel</title>
+    <script type="module" crossorigin src="./assets/index-BX2rGvKX.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-C5AZ2gNL.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-CW5wU_f3.css">
+  </head>
+  <body>
+    <div id="app">
+      <!-- 3D WebGL Canvas Mount -->
+      <div id="canvas-container"></div>
+      <!-- Tasteful Cinematic Vignette -->
+      <div id="vignette-layer"></div>
+
+      <!-- Floating Damage Numbers Layer -->
+      <div id="damage-layer"></div>
+
+      <!-- Touch Layer (Left Floating Joystick + Right Action Cluster) -->
+      <div id="touch-layer" class="hidden">
+        <div id="joystick-zone">
+          <div id="joystick-base" class="hidden">
+            <div id="joystick-knob"></div>
+          </div>
+          <div class="zone-hint">左拇指滑动移动</div>
+        </div>
+
+        <div id="action-cluster">
+          <button id="btn-nova" class="action-btn btn-nova" type="button" aria-label="烬爆">
+            <svg class="cd-ring" viewBox="0 0 80 80">
+              <circle class="cd-track" cx="40" cy="40" r="35" />
+              <circle id="cd-nova-arc" class="cd-fill" cx="40" cy="40" r="35" />
+            </svg>
+            <span class="btn-icon">🔥</span>
+            <span class="btn-label">烬爆</span>
+            <span id="cd-nova-text" class="cd-text"></span>
+          </button>
+
+          <button id="btn-dash" class="action-btn btn-dash" type="button" aria-label="冲刺">
+            <svg class="cd-ring" viewBox="0 0 80 80">
+              <circle class="cd-track" cx="40" cy="40" r="35" />
+              <circle id="cd-dash-arc" class="cd-fill" cx="40" cy="40" r="35" />
+            </svg>
+            <span class="btn-icon">⚡</span>
+            <span class="btn-label">冲刺</span>
+            <span id="cd-dash-text" class="cd-text"></span>
+          </button>
+
+          <button id="btn-attack" class="action-btn btn-attack" type="button" aria-label="攻击">
+            <span class="btn-icon">⚔️</span>
+            <span class="btn-label">攻击</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- In-Game HUD -->
+      <div id="hud" class="hidden">
+        <div class="hud-top-left">
+          <div class="hp-panel">
+            <div class="hp-meta">
+              <span class="hp-title">余烬守卫</span>
+              <span id="hud-hp-text">120 / 120</span>
+            </div>
+            <div class="hp-bar-track">
+              <div id="hud-hp-fill" class="hp-bar-fill"></div>
+            </div>
+          </div>
+          <div class="status-row">
+            <span id="hud-room-badge" class="pill">Ⅰ · 烬城外庭 (1/5)</span>
+            <span id="hud-relic-count" class="pill pill-amber">遗物 0</span>
+            <span id="hud-chain-badge" class="pill pill-chain">烬印 0 · 最高连锁 x0</span>
+          </div>
+          <div id="hud-relic-icons" class="relic-strip"></div>
+        </div>
+
+        <div id="boss-bar-wrap" class="boss-bar-wrap hidden">
+          <div class="boss-header">
+            <span id="boss-name">熔炉守望者 · 莫尔顿</span>
+            <span id="boss-phase-tag" class="boss-phase-tag">阶段 I</span>
+          </div>
+          <div class="boss-track">
+            <div id="boss-hp-fill" class="boss-fill"></div>
+          </div>
+        </div>
+
+        <div class="hud-top-right">
+          <div id="perf-badge" class="perf-badge">60 FPS · 0 DC</div>
+          <button id="hud-audio-btn" class="icon-btn" type="button" title="开关音效">🔊</button>
+          <button id="hud-restart-btn" class="icon-btn" type="button" title="重新开始">↻</button>
+        </div>
+
+        <!-- 3-Step Non-Blocking First-Minute Chain Tutorial Banner -->
+        <div id="tutorial-banner" class="tutorial-banner hidden">
+          <span id="tutorial-text" class="tutorial-text"></span>
+          <button id="btn-skip-tutorial" class="tutorial-skip-btn" type="button">跳过教学</button>
+        </div>
+
+        <div id="banner-toast" class="banner-toast hidden"></div>
+      </div>
+
+      <!-- Title Overlay -->
+      <div id="title-overlay" class="overlay">
+        <div class="title-card">
+          <div class="eyebrow">3D 动作肉鸽 · 移动横屏垂直切片</div>
+          <h1 class="game-title">烬城突围</h1>
+          <div class="game-subtitle">EMBER CITADEL</div>
+
+          <div class="seed-row">
+            <span>当前地牢种子</span>
+            <code id="title-seed">EC-000000</code>
+          </div>
+
+          <div class="controls-guide">
+            <div class="guide-item"><strong>触屏双拇指</strong>：左半屏浮现摇杆移动 · 右侧 攻击(连招/长按) / 冲刺(无敌帧) / 烬爆</div>
+            <div class="guide-item"><strong>键鼠兼容</strong>：WASD/方向键移动 · J/左键攻击 · Space/Shift冲刺 · K/E烬爆</div>
+          </div>
+
+          <div class="title-actions">
+            <button id="btn-start" class="primary-btn" type="button">开始突围</button>
+            <button id="btn-title-audio" class="secondary-btn" type="button">🔊 音效：开</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Card Relic Selection Overlay -->
+      <div id="relic-overlay" class="overlay hidden">
+        <div class="relic-modal">
+          <div class="eyebrow">区域肃清 · 选择一件余烬遗物</div>
+          <h2 class="modal-title">赐福抉择</h2>
+          <div id="relic-cards" class="relic-cards"></div>
+        </div>
+      </div>
+
+      <!-- Defeat Modal -->
+      <div id="defeat-overlay" class="overlay hidden">
+        <div class="result-card defeat-card">
+          <div class="eyebrow">余烬熄灭</div>
+          <h2 class="modal-title">突围失败</h2>
+          <div id="defeat-stats" class="stats-grid"></div>
+          <div id="defeat-recommend" class="recommend-box"></div>
+          <div class="modal-actions">
+            <button id="btn-defeat-restart" class="primary-btn" type="button">再来一局</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Victory Modal -->
+      <div id="victory-overlay" class="overlay hidden">
+        <div class="result-card victory-card">
+          <div class="eyebrow">熔炉守望者已伏诛</div>
+          <h2 class="modal-title">烬城突围成功！</h2>
+          <div id="victory-stats" class="stats-grid"></div>
+          <div id="victory-recommend" class="recommend-box"></div>
+          <div class="modal-actions">
+            <button id="btn-victory-endless" class="primary-btn" type="button">无尽挑战</button>
+            <button id="btn-victory-new" class="secondary-btn" type="button">再来一局（新种子）</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Non-blocking Portrait Orientation Hint -->
+      <div id="portrait-hint" class="portrait-hint hidden">
+        <div class="portrait-box">
+          <div class="portrait-icon">📱↻</div>
+          <h3>建议横屏游玩</h3>
+          <p>《烬城突围》专为横屏双拇指动作操控优化，横置设备可获得更佳视野与手感。</p>
+          <button id="btn-dismiss-portrait" class="secondary-btn" type="button">继续体验</button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
